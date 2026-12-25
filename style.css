@@ -14,3 +14,50 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:400;font-family:var(--serif);line-heigh
 @media(max-width:760px){.story-timeline{grid-template-columns:1fr;gap:12px}.story-entry{padding:15px 0}.story-entry p{font-size:16px}.story-timeline .memory:last-child{grid-column:auto}.dreams{grid-template-columns:1fr}.dreams .dream:last-child{grid-column:auto}.dream .image-frame{aspect-ratio:5/3}}
 
 .secret-art .photo-img{object-position:center 73%}.dream .image-frame img{object-position:center 57%}
+
+/* Second edition: a personal book and a little cinema. */
+.story-book{display:grid;grid-template-columns:1fr 1fr;width:min(100%,920px);margin:0 auto;background:#6c3441;border:8px solid #6c3441;border-radius:4px 12px 12px 4px;box-shadow:0 12px 40px #0007,0 6px 0 #bdab90;perspective:1400px}
+.book-leaf{position:relative;background:#f5ebdd;color:#34211f;min-width:0;min-height:340px;padding:35px;display:flex;flex-direction:column;justify-content:center;animation:book-in .45s ease both}
+.book-visual{background:linear-gradient(90deg,#efe2cf 94%,#d1bda6);padding:24px;align-items:center}
+.book-visual img{width:100%;height:auto;max-height:440px;object-fit:contain}
+.book-text{background:linear-gradient(90deg,#d9c8b3,#f5ebdd 5%);padding:42px}
+.book-text h3{font-size:clamp(28px,4vw,47px);color:#581c2a;margin:12px 0 20px}
+.book-text p{font-size:16px;line-height:1.75;white-space:pre-wrap}
+.book-date,.book-folio{color:#7b554d;font-size:13px;letter-spacing:.07em}
+.book-folio{margin-top:24px;text-align:right}
+.book-monogram{font:clamp(50px,8vw,95px) var(--serif);color:#581c2a;text-align:center}
+.book-monogram i{font-size:.55em;color:#a27c55}
+.book-monogram small{display:block;font:16px var(--serif);letter-spacing:.08em}
+.book-controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;width:min(100%,920px);margin:24px auto}
+.book-controls>button:last-child{justify-self:end}
+.book-controls>button:first-child{justify-self:start}
+.book-dots{display:flex;gap:3px;align-items:center}
+.book-dots button{border:0;background:transparent;width:30px;height:40px;padding:10px}
+.book-dots button:before{content:"";display:block;width:9px;height:9px;border:1px solid var(--gold);border-radius:50%}
+.book-dots button.active:before{background:var(--gold)}
+@keyframes book-in{from{opacity:.35;transform:translateY(7px) rotateY(-3deg)}to{opacity:1;transform:none}}
+.anniversary{margin:38px auto 0;border-top:1px solid #c1a57455;padding:24px;text-align:center;display:grid;gap:8px;color:var(--muted)}
+.anniversary strong{font:36px var(--serif);color:var(--gold)}
+.album-filter{justify-content:center;flex-wrap:wrap}
+.album-item{position:relative;min-width:0}
+.album-item .polaroid{width:100%;height:100%;display:block}
+.favorite{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid #e9d8bd;background:#301018d9;color:#fff4e6;display:grid;place-items:center;font-size:25px;z-index:2;box-shadow:0 3px 12px #0004}
+.favorite.chosen{color:#f9b9c9;background:#581c2a}
+.daily-note{max-width:680px;margin:34px auto 0;padding:24px;border-top:1px solid #c1a57455;text-align:center}
+.daily-note span{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold)}
+.daily-note p{font:26px/1.45 var(--serif);margin:12px 0;color:var(--cream)}
+.cinema{width:min(100%,860px);margin:auto;background:#160e13;border:1px solid #9c7d52;box-shadow:0 12px 50px #0007;border-radius:7px;overflow:hidden}
+.cinema-marquee{text-align:center;background:#301018;padding:14px;color:#e3c69d;font:22px var(--serif);letter-spacing:.05em}
+.cinema-marquee span{margin:0 15px}
+.cinema-screen{position:relative;padding:14px 5%;background:repeating-linear-gradient(90deg,#42141f 0,#661c2d 3%,#301018 6%);display:flex;justify-content:center}
+.cinema-screen video{display:block;max-height:min(65dvh,650px);width:100%;background:#100a0d;object-fit:contain}
+.cinema-controls{display:flex;gap:12px;justify-content:center;padding:15px;align-items:center}
+.filmstrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;width:min(100%,860px);margin:22px auto 0;padding:14px 0;border-top:5px dotted #8f6c56;border-bottom:5px dotted #8f6c56}
+.filmstrip .clip-choice{border-radius:2px;text-align:center}
+.filmstrip img{aspect-ratio:4/3;object-fit:contain}
+.read-mark{float:right;color:var(--gold);margin-left:8px}
+.secret-input{width:100%;padding:16px;font:24px var(--serif);background:#f5ebdd;color:#301018;border:1px solid var(--gold);text-align:center;letter-spacing:.3em;margin:15px 0}
+.secret-letter{animation:book-in .65s ease both}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #dfb977;outline-offset:3px}
+@media(max-width:760px){.story-book{grid-template-columns:1fr;border-width:5px}.book-leaf{min-height:0;padding:24px}.book-visual{background:#e8d9c7;min-height:160px}.book-visual img{max-height:300px}.book-text{padding:26px;background:#f5ebdd}.book-controls{gap:4px}.book-controls .outline{font-size:12px;padding:10px}.book-dots button{width:24px;padding:7px}.filmstrip{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cinema-screen{padding:8px 3%}.cinema-controls{padding:10px;gap:6px}.cinema-controls .outline{padding:10px;font-size:12px}.favorite{top:6px;right:6px}.album-filter .outline,.album-filter .primary{font-size:13px;padding:11px 12px}.daily-note p{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.book-leaf,.secret-letter{animation:none}}
