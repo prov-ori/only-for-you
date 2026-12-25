@@ -2,7 +2,7 @@
 "use strict";
 const c=window.GIFT, $=s=>document.querySelector(s), stage=$("#stage"), nav=$("#navigation"), menu=$("#menu"), modal=$("#modal");
 const names=["Только для тебя","Первое письмо","Наша история","Время вместе","Галерея","Причины","Коробка воспоминаний","Наше небо","Наша викторина","Пазл","Голосовое послание","Личное видео","Наше будущее","Письма в будущее","Секретная комната","Финал"];
-const empty=()=>({chapter:0,opened:false,notes:[],stars:[],symbols:[],letters:[],box:false,secret:false,quizRevision:2,favorites:[],visited:[],bookPage:0,videoIndex:0});
+const empty=()=>({chapter:0,opened:false,notes:[],stars:[],symbols:[],letters:[],box:false,secret:false,quizRevision:2,favorites:[],visited:[],bookPage:0,videoIndex:0,weddingOpened:false,bonus:false});
 let state=empty();try{state={...state,...JSON.parse(localStorage.getItem("only-for-you-v1")||"{}")}}catch{}
 if(state.quizRevision!==2){state.quizIndex=0;state.quizAnswers=[];state.quizRevision=2;}
 if(!Number.isInteger(state.chapter)||state.chapter<0||state.chapter>15)state.chapter=0;
@@ -12,19 +12,33 @@ const asset=s=>esc(s);
 const image=(src,alt="Фото")=>src?'<img class="photo-img" loading="lazy" src="'+asset(src)+'" alt="'+esc(alt)+'">':'<div class="placeholder">Место для фотографии</div>';
 const heading=(title,desc="")=>'<div class="heading"><h2>'+esc(title)+'</h2>'+(desc?'<p>'+esc(desc)+'</p>':'')+'</div>';
 const btn=(text,action,cls="outline")=>'<button class="'+cls+'" data-act="'+action+'">'+esc(text)+'</button>';
-const symbolChapters=[1,4,6,7,13]; let bookPage=state.bookPage||0, favoriteOnly=false, cinemaContinuous=false, currentNote=state.currentNote||0, photoIndex=0, galleryPage=0, videoIndex=Math.min(state.videoIndex||0,Math.max(0,(c.videos||[]).length-1)), quizIndex=state.quizIndex||0, quizAnswers=state.quizAnswers||[], puzzle=state.puzzle||[], selectedTile=-1, puzzleSize=state.puzzleSize||3, puzzleHint=false, clockTimer=null, typeTimer=null, swipeX=null, dragging=-1;
+const symbolChapters=[1,4,6,7,13];
+const easterClues=["На полях первого письма","Среди снимков альбома","Рядом с коробкой воспоминаний","Среди звёзд","У запечатанных писем"];
+const easterIcons=["✦","❋","✧","⋆","❦"];
+const easterMessages=()=>c.easterMessages||[c.reasons[0],c.reasons[8]||c.reasons[1],c.reasons[15]||c.reasons[2],c.stars[2]||c.reasons[3],c.reasons[c.reasons.length-1]];
+ let bookPage=state.bookPage||0, favoriteOnly=false, cinemaContinuous=false, currentNote=state.currentNote||0, photoIndex=0, galleryPage=0, videoIndex=Math.min(state.videoIndex||0,Math.max(0,(c.videos||[]).length-1)), quizIndex=state.quizIndex||0, quizAnswers=state.quizAnswers||[], puzzle=state.puzzle||[], selectedTile=-1, puzzleSize=state.puzzleSize||3, puzzleHint=false, clockTimer=null, typeTimer=null, swipeX=null, dragging=-1;
 const showModal=(title,content)=>{$("#modalTitle").textContent=title;$("#modalContent").innerHTML=content;if(!modal.open)modal.showModal()};
 const showText=(title,text,extra="")=>showModal(title,'<p class="modal-copy">'+esc(text)+'</p>'+extra);
-function symbol(i){const n=symbolChapters.indexOf(i);return n<0?"":'<button class="secret-symbol '+(state.symbols.includes(n)?"found":"")+'" data-act="symbol:'+n+'" aria-label="Найти тайный символ '+(n+1)+'">'+(state.symbols.includes(n)?"✓":"✧")+'</button>'}
-function go(i,focus=true){if(i<0||i>15)return;clearInterval(clockTimer);clearInterval(typeTimer);if(menu.open)menu.close();if(modal.open)modal.close();state.chapter=i;state.visited=[...new Set([...state.visited,i])];save();render();if(focus){window.scrollTo({top:0,behavior:"instant"});stage.focus({preventScroll:true})}}
+function symbol(i){const n=symbolChapters.indexOf(i);return n<0?"":'<button class="secret-symbol egg-'+n+' '+(state.symbols.includes(n)?"found":"")+'" data-act="symbol:'+n+'" aria-label="'+(state.symbols.includes(n)?"Найденное послание":"Скрытый символ")+'">'+(state.symbols.includes(n)?"✓":easterIcons[n])+'</button>'}
+function easterArchive(){return '<div class="easter-archive">'+easterClues.map((clue,j)=>'<button class="easter-card '+(state.symbols.includes(j)?"found":"")+'" data-act="'+(state.symbols.includes(j)?'symbol:'+j:'go:'+symbolChapters[j])+'"><span>'+easterIcons[j]+'</span><span>'+esc(state.symbols.includes(j)?"Послание "+(j+1):clue)+'</span><span>'+(state.symbols.includes(j)?"✓":"·")+'</span></button>').join("")+'</div>'}
+function openArchive(){if(menu.open)menu.close();showModal("Тайные послания",'<p class="subtle">Найдено '+state.symbols.length+' из 5</p>'+easterArchive())}
+function audioSync(){const music=$("#backgroundMusic"),toggle=$("#musicToggle");if(!music||!toggle)return;toggle.textContent=audioEnabled?"Звук включён":"Включить звук";toggle.setAttribute("aria-pressed",String(audioEnabled));const sound=$("#soundToggle");if(sound){sound.setAttribute("aria-pressed",String(audioEnabled));sound.textContent=audioEnabled?"♫":"♪";sound.setAttribute("aria-label",audioEnabled?"Выключить звуковое оформление":"Включить звуковое оформление")}if(audioEnabled&&!mediaPlaying&&!document.hidden)music.play().catch(()=>{});else music.pause()}
+let audioEnabled=false, mediaPlaying=false, audioVolume=.32, playingEffect=null;
+function playEffect(name){if(!audioEnabled||!c.soundEffects?.[name]||mediaPlaying)return;try{if(playingEffect)playingEffect.pause();playingEffect=new Audio(c.soundEffects[name]);playingEffect.volume=Math.min(1,audioVolume*.85);playingEffect.play().catch(()=>{})}catch{}}
+function bindMedia(){const media=stage.querySelectorAll("video,audio");media.forEach(el=>{el.addEventListener("play",()=>{mediaPlaying=true;audioSync()});["pause","ended"].forEach(event=>el.addEventListener(event,()=>{mediaPlaying=Array.from(stage.querySelectorAll("video,audio")).some(m=>!m.paused&&!m.ended);audioSync()}))})}
+function go(i,focus=true){if(i<0||i>15)return;clearInterval(clockTimer);clearInterval(typeTimer);if(menu.open)menu.close();if(modal.open)modal.close();mediaPlaying=false;state.chapter=i;state.visited=[...new Set([...state.visited,i])];save();render();if(focus){window.scrollTo({top:0,behavior:"instant"});stage.focus({preventScroll:true})}}
 function render(){
 clearInterval(clockTimer);clearInterval(typeTimer);const i=state.chapter;
 $("#chapterCount").textContent=(i+1)+" / 16";$("#progressBar").style.width=(i+1)/16*100+"%";
-stage.className="chapter-"+i;stage.style.animation="none";void stage.offsetWidth;stage.style.animation="";
+document.body.dataset.chapter=String(i);stage.className="chapter-"+i;stage.style.animation="none";void stage.offsetWidth;stage.style.animation="";
 nav.innerHTML=i===0?"":btn("Назад","prev")+'<span class="navtext">'+esc(names[i])+'</span>'+ (i<15?btn(i===8||i===9?"Продолжить / пропустить":"Продолжить","next","primary"):"");
 $("#chapterList").innerHTML=names.map((n,j)=>'<button class="chapter-link '+(j===i?"active":"")+'" data-act="go:'+j+'">'+esc(n)+(state.visited.includes(j)?'<span class="read-mark" aria-label="Посещено">✓</span>':"")+'</button>').join("");
 const pages=[hero,letter,timeline,counter,gallery,notes,box,stars,quiz,game,voice,video,dreams,letters,secret,final];
-stage.innerHTML=pages[i]()+symbol(i);
+stage.querySelectorAll("video,audio").forEach(el=>{if(!el.paused)el.pause()});
+stage.innerHTML=pages[i]();
+const egg=symbol(i);if(egg){const target=stage.querySelector({1:".letter-actions",4:".album-tools",6:".giftbox",7:".stars",13:".letters"}[i]);if(target)target.insertAdjacentHTML("beforeend",egg);else stage.insertAdjacentHTML("beforeend",egg)}
+const progress=$("#eggProgress");if(progress)progress.textContent=state.symbols.length+" / 5";
+mediaPlaying=false;bindMedia();audioSync();
 if(i===3){updateClock();clockTimer=setInterval(updateClock,1000)}
 if(i===9)bindPuzzle();
 if(i===11){const v=$("#memoryVideo");if(v)v.addEventListener("ended",()=>{if(cinemaContinuous&&videoIndex+1<c.videos.length){videoIndex++;state.videoIndex=videoIndex;save();render();$("#memoryVideo").play().catch(()=>{})}})}
@@ -38,7 +52,7 @@ function timeline(){
 const n=c.timeline.length;bookPage=Math.max(0,Math.min(bookPage,n-1));const x=c.timeline[bookPage];
 return heading("Наша история","Листай нашу маленькую книгу.")+'<div class="story-book '+(bookDirection>0?"turn-forward":bookDirection<0?"turn-back":"")+'" tabindex="0" role="region" aria-label="Книга воспоминаний, страница '+(bookPage+1)+' из '+n+'" aria-describedby="bookHint"><div class="book-leaf book-visual">'+(x.image?image(x.image,x.title):'<div class="book-monogram">М <i>&</i> С<small>'+esc(x.date||"")+'</small></div>')+'</div><article class="book-leaf book-text"><span class="book-date">'+esc(x.date||"")+'</span><h3>'+esc(x.title)+'</h3><p>'+esc(x.text)+'</p>'+(x.note?'<p class="story-note">'+esc(x.note)+'</p>':"")+'<div class="book-folio">'+(bookPage+1)+' / '+n+'</div></article></div><div class="book-position" aria-hidden="true">'+c.timeline.map((_,j)=>'<span class="'+(j===bookPage?'active':'')+'"></span>').join("")+'</div><p class="book-hint" id="bookHint">Листай свайпом или коснись края страницы. На клавиатуре — ← и →.</p>'
 }
-function turnBook(j,keyboard=false){if(state.chapter!==2||j<0||j>=c.timeline.length||j===bookPage)return;bookDirection=j>bookPage?1:-1;bookPage=j;state.bookPage=j;save();render();if(keyboard)$(".story-book")?.focus({preventScroll:true});}
+function turnBook(j,keyboard=false){if(state.chapter!==2||j<0||j>=c.timeline.length||j===bookPage)return;playEffect("page");bookDirection=j>bookPage?1:-1;bookPage=j;state.bookPage=j;save();render();if(keyboard)$(".story-book")?.focus({preventScroll:true});}
 function counter(){return heading("Всё время — с тобой","С "+new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Tallinn"}).format(new Date(c.together)))+'<div class="clock" id="clock"></div><div class="center"><h3 style="color:var(--rose);font-style:italic">И это только начало.</h3></div><div id="anniversary" class="anniversary"></div>'}
 function updateClock(){const a=new Date(c.together), now=new Date();let cursor=new Date(a),years=0,months=0;while(years<200){let t=new Date(cursor);t.setFullYear(t.getFullYear()+1);if(t>now)break;cursor=t;years++}while(months<12){let t=new Date(cursor);t.setMonth(t.getMonth()+1);if(t>now)break;cursor=t;months++}let secs=Math.max(0,Math.floor((now-cursor)/1000)), days=Math.floor(secs/86400);secs%=86400;let hours=Math.floor(secs/3600);secs%=3600;let mins=Math.floor(secs/60);secs%=60;const ann=$("#anniversary");if(ann){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Tallinn",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);const part=t=>Number(parts.find(p=>p.type===t).value);let y=part("year"),today=Date.UTC(y,part("month")-1,part("day"));const dateParts=c.together.slice(0,10).split("-").map(Number), anniversaryMonth=dateParts[1]-1,anniversaryDay=dateParts[2];let next=Date.UTC(y,anniversaryMonth,anniversaryDay);if(next<today)next=Date.UTC(++y,anniversaryMonth,anniversaryDay);const daysLeft=Math.round((next-today)/86400000);ann.innerHTML=daysLeft===0?"<strong>Сегодня наша годовщина!</strong>":"<span>До следующей годовщины</span><strong>"+daysLeft+" дн.</strong>"}const el=$("#clock");if(el)el.innerHTML=[years,months,days,hours,mins,secs].map((n,i)=>'<div><strong>'+String(n).padStart(2,"0")+'</strong><span>'+["лет","месяцев","дней","часов","минут","секунд"][i]+'</span></div>').join("")}
 function gallery(){const size=12, items=c.photos.map((x,j)=>({x,j})).filter(({j})=>!favoriteOnly||state.favorites.includes(j)),total=items.length,pages=Math.max(1,Math.ceil(total/size));galleryPage=Math.min(galleryPage,pages-1);const start=galleryPage*size;
@@ -62,15 +76,17 @@ function fallbackVideo(){return heading("Несколько слов от мен
 function dreams(){return heading("Всё, что впереди","Мечты, которым ещё предстоит стать воспоминаниями.")+'<div class="dreams">'+c.dreams.map((x,j)=>'<button class="dream" data-act="dream:'+j+'">'+(x.image?'<div class="image-frame">'+image(x.image,x.title)+'</div>':"")+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.text)+'</p></button>').join("")+'</div>'+(c.dreamIntro?'<p class="dream-intro">'+esc(c.dreamIntro)+'</p>':"")}
 
 function letters(){return heading("На любой день","Открывай письма тогда, когда захочется.")+'<div class="letters">'+c.futureLetters.map((x,j)=>'<button class="mini-envelope '+(state.letters.includes(j)?"opened":"")+'" data-act="future:'+j+'">'+esc(x.title)+'</button>').join("")+'</div>'}
-function secret(){const unlocked=state.secret||state.symbols.length>=5;return heading(unlocked?(c.secretTitle||"Тайная комната"):"Тайная комната",unlocked?"Это место — только для тебя.":"Найди пять маленьких символов в нашем путешествии.")+(unlocked?'<article class="paper secret-letter">'+(c.secretImage?'<div class="secret-art">'+image(c.secretImage,"Обручальные кольца")+'</div>':"")+'<p>'+esc(c.secret)+'</p>'+(c.secretVideo?'<video controls playsinline width="100%" src="'+asset(c.secretVideo)+'"></video>':"")+'</article>':'<div class="secret-box"><h3>✧</h3><div class="dots">'+Array.from({length:5},(_,i)=>'<span class="'+(state.symbols.includes(i)?"on":"")+'">'+(state.symbols.includes(i)?"✓":"✧")+'</span>').join("")+'</div><p>Найдено '+state.symbols.length+' из 5</p><div class="center-actions">'+btn("Где искать?","secrethint")+btn("Ввести дату","code")+btn("Открыть без поиска","unlock","primary")+'</div></div>')}
-
+function secret(){const unlocked=state.secret||state.symbols.length>=5;
+if(!unlocked)return heading("Тайная комната","Найди пять маленьких символов в нашем путешествии.")+'<div class="secret-box wedding-locked"><span class="wedding-lock" aria-hidden="true">❦</span><div class="dots">'+Array.from({length:5},(_,i)=>'<span class="'+(state.symbols.includes(i)?"on":"")+'">'+(state.symbols.includes(i)?"✓":easterIcons[i])+'</span>').join("")+'</div><p>Найдено '+state.symbols.length+' из 5</p><div class="center-actions">'+btn("Где искать?","secrethint")+btn("Ввести дату","code")+btn("Открыть без поиска","unlock","primary")+'</div></div>';
+return '<section class="wedding-scene '+(state.weddingOpened?"revealed":"")+'"><div class="wedding-light" aria-hidden="true"></div><div class="wedding-cover">'+(c.secretImage?'<div class="wedding-photo">'+image(c.secretImage,"Символическая свадебная фотография с кольцами")+'</div>':"")+'<div class="wedding-copy"><p class="wedding-kicker">М · С</p><h2>'+esc(c.secretTitle||"Однажды…")+'</h2><p>Одна мечта, которую я берегу для нас.</p>'+(state.weddingOpened?"":btn("Открыть письмо","wedding","primary"))+'</div></div>'+(state.weddingOpened?'<article class="paper wedding-vow"><div class="wedding-rings" aria-hidden="true"><i></i><i></i></div><p>'+esc(c.secret)+'</p>'+(c.secretVideo?'<video controls playsinline width="100%" src="'+asset(c.secretVideo)+'"></video>':"")+'</article>':"")+'<div class="wedding-archive"><h3>Маленькие тайны</h3><p class="subtle">Найдено '+state.symbols.length+' из 5</p>'+easterArchive()+(state.symbols.length>=5?'<div class="center-actions">'+btn("Последнее послание","bonus","primary")+'</div>':"")+'</div></section>'
+}
 function final(){return '<div class="final personal-final"><div class="ornament">✧ · ✧</div><h1>'+esc(c.to)+',</h1><p>'+esc(c.final)+'</p><div class="center-actions">'+btn("Пережить всё заново","restart","primary")+btn("Вернуться к воспоминаниям","go:4")+btn("Удиви меня","surprise")+'</div></div>'}
 
 function doAction(a){
 const [type,v]=a.split(":"), j=Number(v);
 switch(type){
 case "go":go(j);break;case "prev":go(state.chapter-1);break;case "next":go(state.chapter+1);break;
-case "open":if($("#heroArt").classList.contains("opening"))return;$("#heroArt").classList.add("opening");state.opened=true;save();setTimeout(()=>go(1),matchMedia("(prefers-reduced-motion: reduce)").matches?20:1000);break;
+case "open":playEffect("envelope");if($("#heroArt").classList.contains("opening"))return;$("#heroArt").classList.add("opening");state.opened=true;save();setTimeout(()=>go(1),matchMedia("(prefers-reduced-motion: reduce)").matches?20:1000);break;
 case "fullletter":clearInterval(typeTimer);$("#letterText").textContent=c.letter;state.letterRead=true;save();break;
 case "letterzoom":showModal(c.letterTitle||"Моей Софии",'<img class="letter-full" src="'+asset(c.letterImage)+'" alt="Оригинал рукописного письма">'+(c.letterPdf?'<a class="outline" href="'+asset(c.letterPdf)+'" target="_blank" rel="noopener">Открыть оригинал PDF</a>':""));break;
 case "albumprev":galleryPage=Math.max(0,galleryPage-1);render();window.scrollTo({top:0,behavior:"instant"});break;
@@ -81,25 +97,29 @@ case "fav":case "favmodal":state.favorites=state.favorites.includes(j)?state.fav
 case "surprise":{const ids=c.photos.map((_,k)=>k).filter(k=>!favoriteOnly||state.favorites.includes(k));if(ids.length)openPhoto(ids[Math.floor(Math.random()*ids.length)]);break}
 case "video":videoIndex=j;state.videoIndex=j;save();render();break;
 case "continuous":{cinemaContinuous=!cinemaContinuous;const b=$('[data-act="continuous"]');b.textContent=cinemaContinuous?"Автопереход: вкл.":"Автопереход: выкл.";break}
-case "install":showText("На главном экране","На iPhone: открой сайт в Safari, нажми «Поделиться», затем «На экран Домой». На Android: открой меню браузера и выбери «Добавить на главный экран» или «Установить приложение», если доступно. Интернет нужен для загрузки материалов.");break;
+case "install":installApp();break;
+case "offline":offlineSetup();break;case "saveoffline":offlineCommand("SAVE");break;case "clearoffline":offlineCommand("CLEAR");break;
+case "archive":openArchive();break;
+case "wedding":state.weddingOpened=true;save();playEffect("envelope");render();setTimeout(()=>$(".wedding-vow")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"}),50);break;
+case "bonus":state.bonus=true;save();playEffect("chime");showText("Для тебя",c.easterBonus||c.final);break;
 case "code":showModal("Маленькая тайна",'<p class="modal-copy">Введи дату начала наших отношений (ДДММГГ).</p><input id="secretCode" class="secret-input" inputmode="numeric" maxlength="6" aria-label="Дата начала отношений"><p id="codeFeedback" class="subtle" role="status"></p>'+btn("Открыть","verifycode","primary"));break;
 case "verifycode":if($("#secretCode").value.trim()===(c.together.slice(8,10)+c.together.slice(5,7)+c.together.slice(2,4))){state.secret=true;save();modal.close();render()}else $("#codeFeedback").textContent="Подсказка: декабрь 2025-го.";break;
 case "photo":openPhoto(j);break;case "photoprev":openPhoto(photoIndex-1);break;case "photonext":openPhoto(photoIndex+1);break;
-case "note":showNote(state.notes.includes(currentNote)?((currentNote+1)%c.reasons.length):currentNote);break;
+case "note":playEffect("page");showNote(state.notes.includes(currentNote)?((currentNote+1)%c.reasons.length):currentNote);break;
 case "randomnote":{const unseen=c.reasons.map((_,i)=>i).filter(i=>!state.notes.includes(i));showNote(unseen.length?unseen[Math.floor(Math.random()*unseen.length)]:Math.floor(Math.random()*c.reasons.length));break}
 case "allnotes":state.notes=c.reasons.map((_,i)=>i);save();render();showModal("Все записки",c.reasons.map(x=>'<p class="modal-copy" style="margin-bottom:18px">'+esc(x)+'</p>').join(""));break;
-case "box":state.box=true;save();render();break;
+case "box":playEffect("envelope");state.box=true;save();render();break;
 case "object":{const o=c.objects[j];if(o.type==="key"){state.secret=true;save();go(14)}else if(o.type==="letter"&&c.letterImage){go(1)}else if(o.type==="photo"&&o.image){openPhoto(0)}else showText(o.name,o.text);break}
-case "star":state.stars=[...new Set([...state.stars,j])];save();render();showText("Звезда "+(j+1),c.stars[j]);break;
+case "star":playEffect("chime");state.stars=[...new Set([...state.stars,j])];save();render();showText("Звезда "+(j+1),c.stars[j]);break;
 case "answer":if(quizAnswers[quizIndex]===undefined){quizAnswers[quizIndex]=j;state.quizAnswers=quizAnswers;save();render()}break;
 case "quiznext":quizIndex++;state.quizIndex=quizIndex;save();render();break;case "quizreset":quizIndex=0;quizAnswers=[];state.quizIndex=0;state.quizAnswers=[];save();render();break;
 case "tile":if(selectedTile<0){selectedTile=j;render()}else if(selectedTile===j){selectedTile=-1;render()}else swap(selectedTile,j);break;
 case "puzzlehint":puzzleHint=!puzzleHint;render();break;case "puzzlereset":makePuzzle();render();break;case "puzzlesize":puzzleSize=puzzleSize===3?4:3;makePuzzle();render();break;
 case "dream":showText(c.dreams[j].title,c.dreams[j].text,c.dreams[j].image?image(c.dreams[j].image):"");break;
-case "future":state.letters=[...new Set([...state.letters,j])];save();render();showText(c.futureLetters[j].title,c.futureLetters[j].text,c.futureLetters[j].image?'<div class="letter-memory">'+image(c.futureLetters[j].image,"Наше смешное фото")+'</div>':"");break;
-case "symbol":state.symbols=[...new Set([...state.symbols,j])];save();render();showText("Маленькая тайна","Найдено "+state.symbols.length+" из 5 символов."+(state.symbols.length===5?" Тайная комната открыта.":""));break;
-case "secrethint":showModal("Подсказка",'<p>Символы можно найти в этих главах:</p><div class="center-actions">'+symbolChapters.map(i=>btn(names[i],"go:"+i)).join("")+'</div>');break;
-case "unlock":state.secret=true;save();render();break;case "restart":reset();break;
+case "future":playEffect("envelope");state.letters=[...new Set([...state.letters,j])];save();render();showText(c.futureLetters[j].title,c.futureLetters[j].text,c.futureLetters[j].image?'<div class="letter-memory">'+image(c.futureLetters[j].image,"Наше смешное фото")+'</div>':"");break;
+case "symbol":{const found=state.symbols.includes(j);state.symbols=[...new Set([...state.symbols,j])];save();if(!found)playEffect("chime");render();showText("Тайное послание",easterMessages()[j],'<p class="subtle">Найдено '+state.symbols.length+' из 5'+(state.symbols.length===5?" · Тайная комната открыта":"")+'</p><div class="center-actions">'+btn("Все послания","archive")+(state.symbols.length===5?btn("Тайная комната","go:14","primary"):"")+'</div>');break}
+case "secrethint":openArchive();break;
+case "unlock":playEffect("chime");state.secret=true;save();render();break;case "restart":reset();break;
 }}
 function reset(){state=empty();bookPage=0;bookDirection=0;favoriteOnly=false;galleryPage=0;videoIndex=0;cinemaContinuous=false;quizIndex=0;quizAnswers=[];currentNote=0;puzzleSize=3;makePuzzle();save();go(0)}
 document.addEventListener("click",e=>{const target=e.target.closest("[data-act]");if(target)doAction(target.dataset.act);if(e.target.closest("[data-close]"))e.target.closest("dialog").close()});
@@ -113,6 +133,15 @@ document.addEventListener("pointerup",e=>{if(!bookGesture||bookGesture.id!==e.po
 document.addEventListener("click",e=>{const book=e.target.closest(".story-book");if(state.chapter!==2||!book||Date.now()-bookSwipeTime<450||window.getSelection()?.toString())return;const r=book.getBoundingClientRect(),pos=(e.clientX-r.left)/r.width;if(pos<.28)turnBook(bookPage-1);else if(pos>.72)turnBook(bookPage+1);});
 document.addEventListener("keydown",e=>{if(state.chapter===2&&!modal.open&&!menu.open&&!e.target?.closest?.("button,a,input,textarea,select")&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();turnBook(bookPage+(e.key==="ArrowRight"?1:-1),true);}});
 document.addEventListener("keydown",e=>{if(modal.open&&$("#modalContent .lightbox-controls")){if(e.key==="ArrowLeft")openPhoto(photoIndex-1);if(e.key==="ArrowRight")openPhoto(photoIndex+1)}});
-if(c.music){const music=$("#backgroundMusic"),toggle=$("#musicToggle");music.src=c.music;toggle.hidden=false;toggle.addEventListener("click",async()=>{if(music.paused){try{await music.play();toggle.textContent="Выключить музыку"}catch{toggle.textContent="Не удалось воспроизвести"}}else{music.pause();toggle.textContent="Включить музыку"}})}
+const music=$("#backgroundMusic"),toggle=$("#musicToggle"),soundToggle=$("#soundToggle");
+if(c.music){music.src=c.music;music.volume=audioVolume;toggle.hidden=false;soundToggle.hidden=false;const flip=()=>{audioEnabled=!audioEnabled;audioSync();if(!audioEnabled&&playingEffect)playingEffect.pause()};toggle.addEventListener("click",flip);soundToggle.addEventListener("click",flip);$("#volumeWrap").hidden=false;$("#soundVolume").addEventListener("input",e=>{audioVolume=Number(e.target.value)/100;music.volume=audioVolume;if(playingEffect)playingEffect.volume=audioVolume*.85});document.addEventListener("visibilitychange",audioSync)}
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
+window.addEventListener("appinstalled",()=>{installPrompt=null;});
+async function installApp(){if(matchMedia("(display-mode: standalone)").matches){showText("Only for you","Приложение уже открыто в отдельном окне.");return}if(installPrompt){const p=installPrompt;installPrompt=null;await p.prompt();return}if(menu.open)menu.close();showText("На главном экране","На iPhone или iPad: Safari → «Поделиться» → «На экран Домой». На Android и компьютере: в меню браузера выбери «Установить приложение» или «Добавить на главный экран».");}
+let offlineWorker=null;
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).then(()=>navigator.serviceWorker.ready).then(r=>{offlineWorker=r.active;$("#offlineButton").hidden=false}).catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{const message=e.data||{};const status=$("#offlineStatus");if(status&&message.type==="OFFLINE_STATUS"){status.textContent=message.text;const action=$("#offlineSave"),clear=$('[data-act="clearoffline"]');if(action)action.disabled=!!message.busy;if(clear)clear.disabled=!!message.busy;}})}
+function offlineSetup(){if(menu.open)menu.close();showModal("Доступ без интернета",'<p class="modal-copy">По желанию сохрани сайт вместе с личными материалами на этом устройстве. Они останутся в памяти браузера, пока ты их не удалишь. Не используй эту функцию на чужом устройстве.</p><p id="offlineStatus" class="subtle" role="status">Проверяем доступность…</p><div class="center-actions"><button id="offlineSave" class="primary" data-act="saveoffline">Скачать для офлайн</button>'+btn("Удалить офлайн-копию","clearoffline")+'</div>');offlineWorker?.postMessage({type:"STATUS"});}
+function offlineCommand(type){offlineWorker?.postMessage({type});const status=$("#offlineStatus");if(status)status.textContent=type==="SAVE"?"Скачиваем материалы…":"Удаляем локальную копию…"}
 render();
 })();

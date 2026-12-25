@@ -4,14 +4,14 @@
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="description" content="Маленькое место только для тебя.">
 <meta property="og:title" content="Only for you"><meta property="og:description" content="Личное цифровое письмо."><meta property="og:type" content="website">
 <meta name="theme-color" content="#301018"><title>Only for you</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="stylesheet" href="style.css?v=6"><script defer src="config.js"></script><script defer src="app.js?v=6"></script>
+<link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="stylesheet" href="style.css?v=7"><script defer src="config.js?v=7"></script><script defer src="app.js?v=7"></script>
 </head><body>
 <div class="grain" aria-hidden="true"></div>
-<header class="topbar"><button class="wordmark" id="home">Only <i>for you.</i></button><div class="top-right"><span id="chapterCount"></span><button class="icon-btn menu-btn" id="menuToggle" aria-label="Открыть оглавление" aria-expanded="false">☰</button></div></header>
+<header class="topbar"><button class="wordmark" id="home">Only <i>for you.</i></button><div class="top-right"><span id="chapterCount"></span><button class="icon-btn sound-toggle" id="soundToggle" hidden aria-label="Включить звуковое оформление" aria-pressed="false">♪</button><button class="icon-btn menu-btn" id="menuToggle" aria-label="Открыть оглавление" aria-expanded="false">☰</button></div></header>
 <div class="progress-track"><div id="progressBar"></div></div>
 <main id="stage" tabindex="-1"></main>
 <footer id="navigation" class="navigation"></footer>
-<dialog id="menu"><div class="dialog-head"><h2>Оглавление</h2><button class="icon-btn" data-close aria-label="Закрыть">×</button></div><div id="chapterList"></div><div class="menu-actions"><button class="outline" data-act="install">Добавить на главный экран</button><button class="outline" id="reset">Начать заново</button><button class="outline" id="musicToggle" hidden>Включить музыку</button></div></dialog>
+<dialog id="menu"><div class="dialog-head"><h2>Оглавление</h2><button class="icon-btn" data-close aria-label="Закрыть">×</button></div><div id="chapterList"></div><div class="menu-actions"><button class="outline" data-act="install">Добавить на главный экран</button><button class="outline" data-act="archive">Тайные послания <span id="eggProgress">0 / 5</span></button><button class="outline" data-act="offline" id="offlineButton" hidden>Доступ без интернета</button><button class="outline" id="reset">Начать заново</button><button class="outline" id="musicToggle" hidden>Включить звук</button><label id="volumeWrap" class="volume-wrap" hidden>Громкость <input id="soundVolume" type="range" min="0" max="100" value="32"></label></div></dialog>
 <dialog id="modal"><div class="dialog-head"><h2 id="modalTitle"></h2><button class="icon-btn" data-close aria-label="Закрыть">×</button></div><div id="modalContent"></div></dialog>
 <audio id="backgroundMusic" loop preload="none"></audio>
 </body></html>
