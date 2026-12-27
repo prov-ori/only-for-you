@@ -173,3 +173,6 @@ body[data-chapter="14"]{--scene-glow:#a37a59;--scene-deep:#2e141c}
 .wedding-photo{height:clamp(340px,42vw,480px)}
 .wedding-photo .photo-img{object-position:center 73%}
 @media(max-width:760px){.wedding-photo{height:auto;min-height:0;aspect-ratio:16/10}.wedding-photo .photo-img{position:absolute;inset:0}.wedding-photo{position:relative}}
+
+/* Account dialog */
+.account-icon{font-size:12px;line-height:1;min-width:44px;padding:0 6px;} .account-icon.signed-in{color:var(--gold,#c1a574)} #accountDialog{width:min(92vw,460px);max-height:85dvh;overflow:auto;} .account-panel{padding:10px 0 8px;display:grid;gap:14px;overflow-wrap:anywhere;} .account-panel p{margin:0;} .account-identity{font-family:inherit;font-weight:600;} .account-actions{display:grid;gap:10px;} .account-actions button{width:100%;min-height:44px;} .account-actions button[hidden]{display:none;} @media(max-width:420px){.top-right{gap:4px}.account-icon{min-width:38px;}}

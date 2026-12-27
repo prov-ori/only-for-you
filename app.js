@@ -6,7 +6,7 @@ const empty=()=>({chapter:0,opened:false,notes:[],stars:[],symbols:[],letters:[]
 let state=empty();try{state={...state,...JSON.parse(localStorage.getItem("only-for-you-v1")||"{}")}}catch{}
 if(state.quizRevision!==2){state.quizIndex=0;state.quizAnswers=[];state.quizRevision=2;}
 if(!Number.isInteger(state.chapter)||state.chapter<0||state.chapter>15)state.chapter=0;
-const save=()=>{try{localStorage.setItem("only-for-you-v1",JSON.stringify(state))}catch{}};
+const save=()=>{if(window.giftProgress?.capture(state))return;try{localStorage.setItem("only-for-you-v1",JSON.stringify(state))}catch{}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const asset=s=>esc(s);
 const image=(src,alt="Фото")=>src?'<img class="photo-img" loading="lazy" src="'+asset(src)+'" alt="'+esc(alt)+'">':'<div class="placeholder">Место для фотографии</div>';
@@ -121,7 +121,7 @@ case "symbol":{const found=state.symbols.includes(j);state.symbols=[...new Set([
 case "secrethint":openArchive();break;
 case "unlock":playEffect("chime");state.secret=true;save();render();break;case "restart":reset();break;
 }}
-function reset(){state=empty();bookPage=0;bookDirection=0;favoriteOnly=false;galleryPage=0;videoIndex=0;cinemaContinuous=false;quizIndex=0;quizAnswers=[];currentNote=0;puzzleSize=3;makePuzzle();save();go(0)}
+function reset(){window.giftProgress?.beginReset();state=empty();bookPage=0;bookDirection=0;favoriteOnly=false;galleryPage=0;videoIndex=0;cinemaContinuous=false;quizIndex=0;quizAnswers=[];currentNote=0;puzzleSize=3;makePuzzle();save();go(0)}
 document.addEventListener("click",e=>{const target=e.target.closest("[data-act]");if(target)doAction(target.dataset.act);if(e.target.closest("[data-close]"))e.target.closest("dialog").close()});
 $("#menuToggle").addEventListener("click",()=>{menu.showModal();$("#menuToggle").setAttribute("aria-expanded","true")});menu.addEventListener("close",()=>$("#menuToggle").setAttribute("aria-expanded","false"));
 $("#home").addEventListener("click",()=>go(0));$("#reset").addEventListener("click",()=>{if(confirm("Сбросить весь прогресс путешествия?"))reset()});
@@ -143,5 +143,17 @@ let offlineWorker=null;
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).then(()=>navigator.serviceWorker.ready).then(r=>{offlineWorker=r.active;$("#offlineButton").hidden=false}).catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{const message=e.data||{};const status=$("#offlineStatus");if(status&&message.type==="OFFLINE_STATUS"){status.textContent=message.text;const action=$("#offlineSave"),clear=$('[data-act="clearoffline"]');if(action)action.disabled=!!message.busy;if(clear)clear.disabled=!!message.busy;}})}
 function offlineSetup(){if(menu.open)menu.close();showModal("Доступ без интернета",'<p class="modal-copy">По желанию сохрани сайт вместе с личными материалами на этом устройстве. Они останутся в памяти браузера, пока ты их не удалишь. Не используй эту функцию на чужом устройстве.</p><p id="offlineStatus" class="subtle" role="status">Проверяем доступность…</p><div class="center-actions"><button id="offlineSave" class="primary" data-act="saveoffline">Скачать для офлайн</button>'+btn("Удалить офлайн-копию","clearoffline")+'</div>');offlineWorker?.postMessage({type:"STATUS"});}
 function offlineCommand(type){offlineWorker?.postMessage({type});const status=$("#offlineStatus");if(status)status.textContent=type==="SAVE"?"Скачиваем материалы…":"Удаляем локальную копию…"}
+window.giftJourney={
+ get:()=>JSON.parse(JSON.stringify(state)), empty,
+ apply(next){
+  const n={...empty(),...next};
+  if(n.quizRevision!==2){n.quizRevision=2;n.quizIndex=0;n.quizAnswers=[];}
+  if(!Number.isInteger(n.chapter)||n.chapter<0||n.chapter>15)n.chapter=0;
+  for(const key of ["notes","stars","symbols","letters","favorites","visited","quizAnswers","puzzle"])if(!Array.isArray(n[key]))n[key]=[];
+  state=n;bookPage=n.bookPage||0;bookDirection=0;currentNote=n.currentNote||0;videoIndex=Math.min(n.videoIndex||0,Math.max(0,(c.videos||[]).length-1));
+  quizIndex=n.quizIndex||0;quizAnswers=n.quizAnswers||[];puzzle=n.puzzle||[];puzzleSize=n.puzzleSize===4?4:3;selectedTile=-1;puzzleHint=false;galleryPage=0;favoriteOnly=false;
+  if(modal.open)modal.close();render();window.scrollTo({top:0,behavior:"instant"});
+ }
+};
 render();
 })();
