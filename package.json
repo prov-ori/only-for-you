@@ -1,0 +1,12 @@
+{
+  "name": "only-for-you-private",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-private.mjs",
+    "test": "node --test privacy.test.mjs"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.0.0"
+  }
+}

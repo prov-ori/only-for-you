@@ -112,14 +112,14 @@ login.addEventListener("click",async()=>{
  if(!db)return;login.disabled=true;say("Открываем Google…");
  try{
   if(window.giftAuthReady&&!(await window.giftAuthReady()))throw Error("Google provider disabled");
-  const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:"https://prov-ori.github.io/only-for-you/",queryParams:{prompt:"select_account"}}});
+  const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/login.html",queryParams:{prompt:"select_account"}}});
   if(error)throw error;
  }catch(err){console.warn("Only for you login:",err?.message);say("Не удалось открыть вход Google. Проверь настройки Supabase.");login.disabled=false}
 });
 logout.addEventListener("click",async()=>{
  if(!db||!uid)return;
  if(Object.keys(cache.dirty).length){await sync();if(Object.keys(cache.dirty).length&&!confirm("Синхронизация не завершена. Выйти? Изменения останутся на этом устройстве."))return}
- const {error}=await db.auth.signOut({scope:"local"});if(error)say("Не удалось выйти. Попробуй снова.");else switchAccount(null);
+ try{const response=await fetch("/_ofy/logout",{method:"POST",credentials:"same-origin",cache:"no-store"});if(!response.ok)throw Error("logout");await db.auth.signOut({scope:"local"});location.replace("/login.html?signedout=1");}catch{say("Не удалось выйти. Попробуй снова.");}
 });
 imp.addEventListener("click",()=>{
  if(!uid||!confirm("Перенести локальный прогресс в этот аккаунт? Текущая глава и игровые данные локального прохождения заменят облачные."))return;
@@ -129,7 +129,20 @@ imp.addEventListener("click",()=>{
 });
 window.addEventListener("online",()=>schedule(0));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid&&Object.keys(cache.dirty).length)schedule(0)});
-if(!db){say("Облачное сохранение недоступно. Локальный прогресс работает.");return}
+if(!db){location.replace("/login.html");return}
+let gateBusy=false;
+async function renewGate(session){
+ if(gateBusy)return;
+ if(!session?.access_token){location.replace("/login.html");return}
+ gateBusy=true;
+ try{const response=await fetch("/_ofy/session",{method:"POST",headers:{Authorization:"Bearer "+session.access_token},credentials:"same-origin",cache:"no-store"});
+ if(response.status===401||response.status===403){await db.auth.signOut({scope:"local"});location.replace("/login.html?signedout=1");}
+ }catch{}finally{gateBusy=false}
+}
+db.auth.onAuthStateChange((event,session)=>{if(event!=="SIGNED_OUT")setTimeout(()=>renewGate(session),0);else setTimeout(async()=>{try{await fetch("/_ofy/logout",{method:"POST",credentials:"same-origin",cache:"no-store"})}finally{location.replace("/login.html?signedout=1")}},0)});
+async function renew(){const {data}=await db.auth.getSession();await renewGate(data.session)}
+setInterval(()=>renew().catch(()=>{}),240000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renew().catch(()=>{})});
 db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{switchAccount(session);if(!uid&&status==="Проверяем вход…")say("Войди через Google, чтобы сохранять прогресс.");},0)});
 db.auth.getSession().then(({data,error})=>{
  if(error){say("Не удалось восстановить вход. Войди снова.");return}

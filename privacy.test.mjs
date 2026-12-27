@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {protect} from "./privacy.mjs";
+const now=1780000000,env={OFY_ALLOWED_EMAILS:"one@example.com,two@example.com",OFY_SESSION_SECRET:"test-secret-only-not-for-production-12345"};
+const verified={id:"user-one",email:"one@example.com",email_confirmed_at:"2026-01-01",app_metadata:{providers:["google"]}};
+const payload=Buffer.from(JSON.stringify({exp:now+3600,sub:verified.id})).toString("base64url"),token="header."+payload+".signature";
+const req=(p,options)=>new Request("https://example.test"+p,options);
+const pass=()=>new Response("protected content",{status:200});
+const run=(request,overrides={})=>protect(request,{env,now,fetchUser:async()=>null,pass,...overrides});
+const auth=(origin="https://example.test")=>req("/_ofy/session",{method:"POST",headers:{Origin:origin,Authorization:"Bearer "+token}});
+test("all private URLs block unauthenticated requests",async()=>{for(const path of ["/","/index.html","/config.js","/assets/example.png","/videos/example.mp4","/letters/example.pdf","/offline-assets.json","/sw.js","/private/anything"]){assert.equal((await run(req(path))).status,401,path)}assert.equal((await run(req("/",{headers:{Accept:"text/html"}}))).headers.get("location"),"/login.html");assert.equal((await run(req("/login.html"))).status,200)});
+test("missing config fails closed",async()=>assert.equal((await run(req("/"),{env:{}})).status,503));
+test("forged token and unauthorized identity denied",async()=>{assert.equal((await run(auth())).status,401);assert.equal((await run(auth(),{fetchUser:async()=>({...verified,email:"stranger@example.com"})})).status,403);assert.equal((await run(auth(),{fetchUser:async()=>({...verified,app_metadata:{providers:["email"]}})})).status,403)});
+test("cross-origin session request denied",async()=>assert.equal((await run(auth("https://evil.test"),{fetchUser:async()=>verified})).status,403));
+test("verified only, cookie tamper, expiry and permission changes",async()=>{const r=await run(auth(),{fetchUser:async()=>verified});assert.equal(r.status,204);const set=r.headers.get("set-cookie");for(const attr of ["HttpOnly","Secure","SameSite=Lax","Path=/"])assert.ok(set.includes(attr));const cookie=set.split(";")[0];assert.equal((await run(req("/videos/example.mp4",{headers:{Cookie:cookie}}))).status,200);assert.equal((await run(req("/config.js",{headers:{Cookie:cookie+"x"}}))).status,401);assert.equal((await run(req("/",{headers:{Cookie:cookie}}),{now:now+901})).status,401);assert.equal((await run(req("/",{headers:{Cookie:cookie}}),{env:{...env,OFY_ALLOWED_EMAILS:"two@example.com,three@example.com"}})).status,401)});
+test("logout clears cookie",async()=>{let r=await run(req("/_ofy/logout",{method:"POST",headers:{Origin:"https://example.test"}}));assert.equal(r.status,204);assert.ok(r.headers.get("set-cookie").includes("Max-Age=0"))});
