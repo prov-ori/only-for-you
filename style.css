@@ -175,4 +175,11 @@ body[data-chapter="14"]{--scene-glow:#a37a59;--scene-deep:#2e141c}
 @media(max-width:760px){.wedding-photo{height:auto;min-height:0;aspect-ratio:16/10}.wedding-photo .photo-img{position:absolute;inset:0}.wedding-photo{position:relative}}
 
 /* Account dialog */
-.account-icon{font-size:12px;line-height:1;min-width:44px;padding:0 6px;} .account-icon.signed-in{color:var(--gold,#c1a574)} #accountDialog{width:min(92vw,460px);max-height:85dvh;overflow:auto;} .account-panel{padding:10px 0 8px;display:grid;gap:14px;overflow-wrap:anywhere;} .account-panel p{margin:0;} .account-identity{font-family:inherit;font-weight:600;} .account-actions{display:grid;gap:10px;} .account-actions button{width:100%;min-height:44px;} .account-actions button[hidden]{display:none;} @media(max-width:420px){.top-right{gap:4px}.account-icon{min-width:38px;}}
+.top-right .account-icon{position:relative;flex:0 0 auto;padding:0;min-width:0;font-size:0;line-height:1;border-radius:50%;color:var(--muted)}
+.top-right .account-icon::before,.top-right .account-icon::after{content:"";position:absolute;left:50%;box-sizing:border-box;transform:translateX(-50%);border:1.6px solid currentColor;pointer-events:none}
+.top-right .account-icon::before{top:calc(50% - 11px);width:10px;height:10px;border-radius:50%}
+.top-right .account-icon::after{top:calc(50% + 1px);width:21px;height:11px;border-radius:10px 10px 3px 3px}
+.top-right .account-icon.signed-in{color:var(--gold);background:#c1a57412}
+.top-right .icon-btn{flex-shrink:0}
+.top-right .icon-btn:focus-visible{outline-offset:2px}
+#chapterCount{white-space:nowrap} #accountDialog{width:min(92vw,460px);max-height:85dvh;overflow:auto;} .account-panel{padding:10px 0 8px;display:grid;gap:14px;overflow-wrap:anywhere;} .account-panel p{margin:0;} .account-identity{font-family:inherit;font-weight:600;} .account-actions{display:grid;gap:10px;} .account-actions button{width:100%;min-height:44px;} .account-actions button[hidden]{display:none;} @media(max-width:420px){.top-right{gap:7px}.topbar{padding-left:12px;padding-right:12px}.wordmark{font-size:22px;white-space:nowrap}}

@@ -24,7 +24,7 @@ const dialog=$("accountDialog"), toggle=$("accountToggle"), login=$("accountLogi
 function paint(){
  $("accountIdentity").textContent=uid?email:"Локальный прогресс";
  $("accountStatus").textContent=status;
- toggle.classList.toggle("signed-in",!!uid);toggle.textContent=uid?"Профиль":"Вход";
+ toggle.classList.toggle("signed-in",!!uid);toggle.textContent=uid?"Профиль":"Вход";toggle.setAttribute("aria-label",uid?"Профиль и сохранение":"Войти через Google");toggle.title=uid?"Профиль и сохранение":"Войти через Google";
  login.hidden=!!uid;login.disabled=!db;logout.hidden=!uid;logout.disabled=busy;
  syncButton.hidden=!uid;syncButton.disabled=busy;
  imp.hidden=!uid||equal(guest,defaults());imp.disabled=busy;
